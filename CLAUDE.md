@@ -3,14 +3,14 @@
 Read this first. It carries over what was learned before the move to Claude Code.
 
 ## Working rules
-- Give a proposal first. Do not build until the owner approves it. Stage 1 was approved on 2026-12-24: see `docs/superpowers/specs/2026-12-24-cyclostar-stage-1-design.md` and the plan in `docs/superpowers/plans/`. Stages 2 and 3 are not approved.
+- Give a proposal first. Do not build until the owner approves it. Stage 1 was approved on 2026-12-24: see `docs/superpowers/specs/2026-12-24-cyclostar-stage-1-design.md` and the plan in `docs/superpowers/plans/`. Stages 2 and 3 were requested the same day; each has a design doc in the same folder.
 - Be direct, say what is wrong early, and check whether something already exists before building it.
 
 ## Goal
 A visually heavy, sci-fi looking app that shows how a digital radio signal hidden in noise can be found.
 Digital transmissions have a hidden rhythm (the symbol rate) even when their spectrum looks like plain noise.
 
-## App (Stage 1 approved, Stages 2 and 3 awaiting approval)
+## App (all three stages approved)
 - Runs in the browser with no server: TypeScript, Vite, Three.js, signal processing in a Web Worker. Can be hosted on GitHub Pages.
 - Scene 1, The Static: a flowing 3D terrain made from the live spectrum. The receiver makes bumps of its own, so you can't tell which bump is a signal.
 - Scene 2, The Reveal: the same samples go through the detector, the terrain collapses, and one spike rises at the symbol rate.
@@ -42,13 +42,14 @@ What it means:
 - With a perfectly steady receiver the plain detector wins every row.
 - With 1% uncertainty, squaring is level or just ahead at 2^16 samples and clearly ahead from 2^18; the rhythm detector is only about 1 dB ahead at 2^22.
 - With 0.1% uncertainty, neither had overtaken it by 2^22.
-- The kill test from the plan is therefore NOT settled. It depends on how steady real recordings are.
+- The kill test: in the raw Voyager 1 recording, neighbouring bands gave the receiver level to better than 0.1%, which favours the plain detector at every length above. One recording only. See the Stage 3 design doc.
 - False alarms for the rhythm and squaring detectors stayed between 0.67% and 1.33% in 1,500 trials each, for five receiver types (ideal, uneven, drifting gain, 2-bit, all three).
 
 ## Known problems and unfinished work
 - `narrowband()` in hidden_rhythm.py is a flawed stand-in: an uneven receiver fools it (18% false alarms). Its numbers are left out. Fix it with a local median, or use real turboSETI.
 - Interstellar dispersion and Doppler drift tests were stopped before finishing.
-- No real telescope data has been used yet.
+- Real data so far: one recording, Voyager 1 (Stage 3). In the raw file, channels run from high to low frequency (Voyager is in channel 57).
+- Band edges fool the rhythm detector: always trim data to the flat part of the band first.
 
 ## Prior work to credit and check
 - SetiYeti, https://github.com/ephemara/SetiYeti : already runs squaring, fourth-power and spectral-correlation scans on raw Breakthrough Listen data. Its page shows no sensitivity curves, no comparison with a plain detector and no web interface. Do not claim our detector is the first. No licence was seen: do not copy its code.

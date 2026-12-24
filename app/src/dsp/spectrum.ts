@@ -46,6 +46,23 @@ export function terrain(x: Cx): { terrain: Float32Array; average: Float32Array }
   return { terrain: Float32Array.from(sums, (v) => v / mean), average: Float32Array.from(average) }
 }
 
+/** Like terrain(), for short recordings: each row averages the next `depth` spectra, so rows overlap. */
+export function slidingTerrain(x: Cx, bins: number, depth: number): { terrain: Float32Array; average: Float32Array } {
+  const spectra = Math.floor(x.re.length / bins)
+  const rows = spectra - depth + 1
+  const each = new Float64Array(spectra * bins)
+  const work = cx(bins)
+  for (let s = 0; s < spectra; s++) addSpectrum(x, s * bins, bins, each, s * bins, work)
+  const mean = each.reduce((a, b) => a + b) / each.length
+  const average = new Float32Array(bins)
+  each.forEach((v, i) => (average[i % bins] += v / mean / spectra))
+  const sliding = new Float32Array(rows * bins)
+  for (let i = 0; i < sliding.length; i++) {
+    for (let d = 0; d < depth; d++) sliding[i] += each[i + d * bins] / mean / depth
+  }
+  return { terrain: sliding, average }
+}
+
 /** Highest minus lowest part of the averaged spectrum, in units of the expected noise scatter. */
 export function bump(x: Cx): number {
   const spectra = x.re.length / BUMP_BINS

@@ -15,7 +15,7 @@ function pulse(f: number): number {
 }
 
 /** Scale to an average power of 1. */
-function normalise(x: Cx): void {
+export function normalise(x: Cx): void {
   const n = x.re.length
   let power = 0
   for (let i = 0; i < n; i++) power += x.re[i] ** 2 + x.im[i] ** 2
@@ -26,37 +26,85 @@ function normalise(x: Cx): void {
   }
 }
 
+export const SIGNAL_TYPES = ['bpsk', 'qpsk', '16qam', 'msk'] as const
+export type SignalType = (typeof SIGNAL_TYPES)[number]
+
+export interface Signal {
+  x: Cx
+  /** Symbols per sample. */
+  rate: number
+}
+
+/** A unit-power signal with a random symbol rate. */
+export function makeSignal(type: SignalType, n: number, rng: Rng): Signal {
+  switch (type) {
+    case 'bpsk':
+      return shaped(n, rng, (r) => [r.int(2) * 2 - 1, 0])
+    case 'qpsk':
+      return qpsk(n, rng)
+    case '16qam':
+      return shaped(n, rng, (r) => [r.int(4) * 2 - 3, r.int(4) * 2 - 3])
+    case 'msk':
+      return msk(n, rng)
+  }
+}
+
+export function qpsk(n: number, rng: Rng): Signal {
+  return shaped(n, rng, (r) => [r.int(2) * 2 - 1, r.int(2) * 2 - 1])
+}
+
+/** Constant-envelope signal: the phase turns a quarter circle each way, one symbol at a time. */
+function msk(n: number, rng: Rng): Signal {
+  const rate = 1 / rng.uniform(2.05, 2.25)
+  const start = rng.uniform()
+  const x = cx(n)
+  let symbol = -1
+  let before = 0
+  let step = 0
+  for (let i = 0; i < n; i++) {
+    const t = i * rate
+    if (Math.floor(t) > symbol) {
+      symbol = Math.floor(t)
+      before += step
+      step = rng.int(2) * 2 - 1
+    }
+    const a = (Math.PI / 2) * (before + step * (t - symbol)) + 2 * Math.PI * (CARRIER_OFFSET * i + start)
+    x.re[i] = Math.cos(a)
+    x.im[i] = Math.sin(a)
+  }
+  return { x, rate }
+}
+
 /**
- * A QPSK signal of unit power with a random symbol rate (cycles per sample).
+ * Symbols with root-raised-cosine shaping.
  * Twice the needed length is made and half of it kept, so the signal does not repeat at the edges.
  */
-export function qpsk(n: number, rng: Rng): { x: Cx; rate: number } {
+function shaped(n: number, rng: Rng, symbol: (rng: Rng) => [number, number]): Signal {
   const long = 2 * n
   const symbolCount = Math.round(long / rng.uniform(2.05, 2.25))
   const symbols = cx(symbolCount)
   for (let i = 0; i < symbolCount; i++) {
-    symbols.re[i] = rng.int(2) ? Math.SQRT1_2 : -Math.SQRT1_2
-    symbols.im[i] = rng.int(2) ? Math.SQRT1_2 : -Math.SQRT1_2
+    ;[symbols.re[i], symbols.im[i]] = symbol(rng)
   }
   const spectrum = dft(symbols)
-  const shaped = cx(long)
+  const wide = cx(long)
   for (let k = -n; k < n; k++) {
     const gain = pulse(k / symbolCount)
     if (gain === 0) continue
     const to = (k + long) % long
     const from = ((k % symbolCount) + symbolCount) % symbolCount
-    shaped.re[to] = spectrum.re[from] * gain
-    shaped.im[to] = spectrum.im[from] * gain
+    wide.re[to] = spectrum.re[from] * gain
+    wide.im[to] = spectrum.im[from] * gain
   }
-  ifft(shaped)
+  ifft(wide)
   const x = cx(n)
   const phase = rng.uniform()
   for (let i = 0; i < n; i++) {
     const a = 2 * Math.PI * (CARRIER_OFFSET * i + phase)
     const c = Math.cos(a)
     const s = Math.sin(a)
-    x.re[i] = shaped.re[i] * c - shaped.im[i] * s
-    x.im[i] = shaped.re[i] * s + shaped.im[i] * c
+    x.re[i] = wide.re[i] * c - wide.im[i] * s
+    x.im[i] = wide.re[i] * s + wide.im[i] * c
   }
   normalise(x)
   return { x, rate: symbolCount / long }

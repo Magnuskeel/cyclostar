@@ -1,0 +1,8 @@
+voyager1_sideband.c64
+
+Voyager 1 telemetry, recorded by the Green Bank Telescope for Breakthrough Listen on 30 December 2015, and reduced to
+the data signal by Daniel Estévez. The file is unchanged.
+
+Source:  https://github.com/daniestevez/jupyter_notebooks (Voyager1/voyager1_sideband.c64, commit dc46b7b)
+Licence: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+About:   https://destevez.net/2021/09/decoding-voyager-1/

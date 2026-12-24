@@ -1,28 +1,38 @@
-import type { RunResult, Settings } from './run'
+type Reply<R, P> = { id: number; result: R } | { id: number; error: string } | { id: number; progress: P }
 
-type Reply = { id: number; result: RunResult } | { id: number; error: string }
+export interface RunnerOptions<P> {
+  onProgress?: (p: P) => void
+  /** Stop a running request when a newer one arrives, instead of letting it finish. For long jobs. */
+  restart?: boolean
+}
 
-const FAILED = 'This run failed. Try New run.'
+const FAILED = 'This run failed. Try again.'
 
 /** Runs one request at a time in a worker. While one runs, only the newest later request waits. */
-export class Runner {
+export class Runner<S, R, P = never> {
   private worker: Worker | null = null
   private running = false
-  private waiting: Settings | null = null
+  private waiting: S | null = null
   private lastId = 0
 
   constructor(
     private readonly makeWorker: () => Worker,
-    private readonly onResult: (r: RunResult) => void,
+    private readonly onResult: (r: R) => void,
     private readonly onError: (message: string) => void,
+    private readonly options: RunnerOptions<P> = {},
   ) {}
 
-  request(settings: Settings): void {
+  request(settings: S): void {
+    if (this.running && this.options.restart) {
+      this.worker?.terminate()
+      this.worker = null
+      this.running = false
+    }
     if (this.running) this.waiting = settings
     else this.start(settings)
   }
 
-  private start(settings: Settings): void {
+  private start(settings: S): void {
     this.running = true
     try {
       this.worker ??= this.connect()
@@ -34,9 +44,13 @@ export class Runner {
 
   private connect(): Worker {
     const worker = this.makeWorker()
-    worker.onmessage = (e: MessageEvent<Reply>) => {
+    worker.onmessage = (e: MessageEvent<Reply<R, P>>) => {
       const reply = e.data
-      if (reply.id !== this.lastId) return
+      if (worker !== this.worker || reply.id !== this.lastId) return
+      if ('progress' in reply) {
+        if (this.waiting === null) this.options.onProgress?.(reply.progress)
+        return
+      }
       this.finish(() => ('result' in reply ? this.onResult(reply.result) : this.onError(FAILED)))
     }
     const crashed = () => {
@@ -55,7 +69,7 @@ export class Runner {
     this.running = false
     const next = this.waiting
     this.waiting = null
-    if (next) this.start(next)
+    if (next !== null) this.start(next)
     else report()
   }
 }

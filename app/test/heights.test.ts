@@ -6,6 +6,7 @@ test('scales are fixed, so noise never looks like a spike', () => {
   expect(ridgeHeight(15)).toBeLessThan(0.35 * ridgeHeight(45))
   expect(ridgeHeight(500)).toBe(ridgeHeight(60))
   expect(terrainHeight(1)).toBeCloseTo(0.5 * terrainHeight(2), 9)
+  expect(terrainHeight(50)).toBe(terrainHeight(3.5))
 })
 
 test('rows flow smoothly towards the viewer', () => {

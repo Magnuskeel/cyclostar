@@ -1,14 +1,8 @@
-import { AVERAGE_GAIN } from './scene/terrain'
+import { randomSeed } from './page'
 import type { Action, State } from './state'
 import { rhythmVerdict, spectrumVerdict } from './verdict'
 
 const TEMPLATE = `
-  <header>
-    <h1>Cyclostar</h1>
-    <span class="badge">SIMULATED</span>
-  </header>
-  <p class="caption" data-id="caption"></p>
-  <section class="panel" aria-label="Results and controls">
     <dl aria-live="polite">
       <dt>Averaged spectrum</dt><dd data-id="spectrum"></dd>
       <dt>Rhythm detector</dt><dd data-id="rhythm"></dd>
@@ -38,13 +32,15 @@ const TEMPLATE = `
         <a href="https://github.com/ephemara/SetiYeti">SetiYeti</a> and
         <a href="https://github.com/Felbs/seti-cookbook">seti-cookbook</a>.</p>
     </details>
-  </section>
 `
 
+export const AVERAGE_GAIN = 10
+
 export function captionFor(s: State, transitioning: boolean): string {
+  if (s.error) return ''
   if (transitioning) return 'Transition: animation only'
   if (s.busy) return 'Working...'
-  if (s.view === 'reveal') return 'Rhythm frequency in cycles per sample, mirror images combined'
+  if (s.view === 'reveal') return 'Rhythm frequency in cycles per sample, mirror images combined. Tall spikes are cut off'
   return `Frequency in cycles per sample. Orange line: average of all rows, differences enlarged ${AVERAGE_GAIN}x`
 }
 
@@ -55,7 +51,7 @@ function rhythmText(s: State): string {
   return `${rhythmVerdict(s.result)} ${truth}`
 }
 
-/** Builds the page and returns a function that updates it. */
+/** Builds the Reveal tab's panel and returns a function that updates it. */
 export function mountUi(
   root: HTMLElement,
   dispatch: (a: Action) => void,
@@ -87,17 +83,11 @@ export function mountUi(
     get('strength').textContent = `${s.settings.snrDb} dB`
     snr.setAttribute('aria-valuetext', `${s.settings.snrDb} dB`)
     get('seed').textContent = `Seed ${s.settings.seed}.`
-    get('caption').textContent = s.error ? '' : captionFor(s, transitioning)
     get('spectrum').textContent = ready ? spectrumVerdict(s.result!) : '...'
     get('rhythm').textContent = ready && !transitioning ? rhythmText(s) : '...'
     error.hidden = !s.error
     error.textContent = s.error ?? ''
     reveal.disabled = !ready
     reveal.textContent = revealed ? 'Back' : 'Reveal'
-    root.classList.toggle('busy', s.busy)
   }
-}
-
-export function randomSeed(): number {
-  return crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000
 }
