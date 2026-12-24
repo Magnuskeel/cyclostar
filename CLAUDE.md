@@ -42,13 +42,14 @@ What it means:
 - With a perfectly steady receiver the plain detector wins every row.
 - With 1% uncertainty, squaring is level or just ahead at 2^16 samples and clearly ahead from 2^18; the rhythm detector is only about 1 dB ahead at 2^22.
 - With 0.1% uncertainty, neither had overtaken it by 2^22.
-- The kill test from the plan is therefore NOT settled. It depends on how steady real recordings are.
+- The kill test: in the raw Voyager 1 recording, neighbouring bands gave the receiver level to better than 0.1%, which favours the plain detector at every length above. One recording only. See the Stage 3 design doc.
 - False alarms for the rhythm and squaring detectors stayed between 0.67% and 1.33% in 1,500 trials each, for five receiver types (ideal, uneven, drifting gain, 2-bit, all three).
 
 ## Known problems and unfinished work
 - `narrowband()` in hidden_rhythm.py is a flawed stand-in: an uneven receiver fools it (18% false alarms). Its numbers are left out. Fix it with a local median, or use real turboSETI.
 - Interstellar dispersion and Doppler drift tests were stopped before finishing.
-- No real telescope data has been used yet.
+- Real data so far: one recording, Voyager 1 (Stage 3). In the raw file, channels run from high to low frequency (Voyager is in channel 57).
+- Band edges fool the rhythm detector: always trim data to the flat part of the band first.
 
 ## Prior work to credit and check
 - SetiYeti, https://github.com/ephemara/SetiYeti : already runs squaring, fourth-power and spectral-correlation scans on raw Breakthrough Listen data. Its page shows no sensitivity curves, no comparison with a plain detector and no web interface. Do not claim our detector is the first. No licence was seen: do not copy its code.

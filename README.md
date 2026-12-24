@@ -11,8 +11,11 @@ itself. A rhythm can't.
 3. **The honest part:** switch to a flat receiver, and the plain averaged spectrum shows the signal without any of this.
 4. **The Race:** three detectors get the same samples while you change the signal's type, strength and length. Which one
    wins depends mostly on how well the receiver's level is known.
+5. **Voyager 1:** the same detector on a real recording of the spacecraft. It finds the true rate, 320 symbols per
+   second. Add noise to see when it fails.
 
-**All data is simulated in your browser.** Nothing here is a telescope recording.
+The first two tabs use data simulated in your browser. The Voyager 1 tab uses a real telescope recording. The badge at
+the top right always says which.
 
 ## Run it
 
@@ -32,14 +35,22 @@ npm run dev
 
 `hidden_rhythm.py` is the Python reference. The app's detector must match `fine_rhythm()` in `make_fixtures.py`. To
 rebuild that test data, run `python make_fixtures.py` from the repo root (needs NumPy and SciPy).
+`check_raw_recording.py` repeats the checks on raw telescope data, which it downloads.
 
 ## Limits
 
 - In simulation, the default signal (-13 dB) was found in 24 of 24 runs, and false alarms were about 1%.
-- The uneven receiver is one smooth shape that we chose. How uneven real receivers are is still unknown, so this does
-  not show that the method beats others on real data.
+- On 6,436 bands of real telescope noise, both the rhythm and squaring detectors gave about 1% false alarms.
+- This does not show that the rhythm detector beats plain power. In the one recording we checked, the receiver was steady
+  enough to favour plain power. What the rhythm adds is proof that a bump is a digital transmission. Details:
+  [Stage 3 notes](docs/superpowers/specs/2026-12-24-cyclostar-stage-3-design.md).
+- The uneven receiver in The Reveal is one smooth shape that we chose.
 
 ## Credits
+
+The Voyager 1 recording is from Breakthrough Listen and the Green Bank Telescope. The extract is by
+[Daniel Estévez](https://destevez.net/2021/09/decoding-voyager-1/), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 This kind of search is not new. See
 [Breakthrough Listen's 2023 paper](https://arxiv.org/abs/2305.18527),

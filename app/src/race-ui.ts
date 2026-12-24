@@ -45,7 +45,8 @@ const TEMPLATE = `
     <p>All three detectors get the same samples. Each has its own 1% limit for false alarms at every length, so one
       race can still be luck: run ten to compare them.</p>
     <p><strong>Plain power</strong> measures total power. It already knows which channel to look in, which is an
-      advantage. It can't see anything smaller than the uncertainty in the receiver's level.</p>
+      advantage. It can't see anything smaller than the uncertainty in the receiver's level.
+      In the real recording behind the Voyager 1 tab, neighbouring frequencies predicted that level to about 0.1%.</p>
     <p><strong>Rhythm</strong> looks for the symbol rate and works on every type here.</p>
     <p><strong>Squaring</strong> looks for a line in the squared signal. It works on BPSK and MSK, not on QPSK or
       16-QAM.</p>

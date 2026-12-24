@@ -1,4 +1,4 @@
-export const TABS = { reveal: 'The Reveal', race: 'The Race' } as const
+export const TABS = { reveal: 'The Reveal', race: 'The Race', voyager: 'Voyager 1' } as const
 export type Tab = keyof typeof TABS
 
 export interface Page {
@@ -6,6 +6,8 @@ export interface Page {
   /** Show a tab's panel and mark its button. */
   select(tab: Tab): void
   setCaption(text: string): void
+  /** Where the data on screen comes from. */
+  setBadge(text: string): void
 }
 
 /** The parts every tab shares: title, tabs, badge, caption and an empty panel per tab. */
@@ -15,10 +17,11 @@ export function mountPage(root: HTMLElement, onTab: (tab: Tab) => void): Page {
       <h1>Cyclostar</h1>
       <nav aria-label="Views"></nav>
     </header>
-    <span class="badge">SIMULATED</span>
+    <span class="badge"></span>
     <p class="caption"></p>`
   const nav = root.querySelector('nav')!
   const caption = root.querySelector('.caption')!
+  const badge = root.querySelector('.badge')!
   const panels = {} as Record<Tab, HTMLElement>
   const buttons = {} as Record<Tab, HTMLButtonElement>
   for (const tab of Object.keys(TABS) as Tab[]) {
@@ -45,6 +48,9 @@ export function mountPage(root: HTMLElement, onTab: (tab: Tab) => void): Page {
     },
     setCaption(text) {
       caption.textContent = text
+    },
+    setBadge(text) {
+      badge.textContent = text
     },
   }
 }

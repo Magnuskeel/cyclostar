@@ -32,9 +32,14 @@ function searched(n: number, low = RIDGE_LOW): number {
   return Math.floor((n - 2 * Math.trunc(low * n)) / BLOCK) * BLOCK
 }
 
+/** A power of two, at least twice the data length, so a tone between two bins is not weakened. */
+function transformSize(samples: number): number {
+  return 2 ** Math.ceil(Math.log2(2 * samples))
+}
+
 /** Line strength at which a search over this many samples counts as a detection. */
 export function strengthNeeded(samples: number): number {
-  return Math.log(searched(2 * samples)) + (DETECTED + Math.log10(3)) * Math.LN10
+  return Math.log(searched(transformSize(samples))) + (DETECTED + Math.log10(3)) * Math.LN10
 }
 
 /** Same steps as line_stat() in hidden_rhythm.py, which is the reference. */
@@ -76,14 +81,14 @@ function foldedRidge(line: Line, n: number): Float32Array {
 
 /**
  * Look for a symbol rate: a spectral line in x(t) times the conjugate of x(t - lag).
- * The transform is twice the data length, so a tone between two bins is not weakened.
  */
 export function rhythm(x: Cx): Rhythm {
   const n = x.re.length
+  const size = transformSize(n)
   let best: Line | null = null
   let bestLag: Lag = 0
   for (const lag of [0, 1, 2] as const) {
-    const y = cx(2 * n)
+    const y = cx(size)
     for (let i = 0; i < n - lag; i++) {
       const j = i + lag
       y.re[i] = x.re[j] * x.re[i] + x.im[j] * x.im[i]
@@ -99,14 +104,14 @@ export function rhythm(x: Cx): Rhythm {
     score: best!.score - Math.log10(3),
     freq: best!.freq,
     lag: bestLag,
-    ridge: foldedRidge(best!, 2 * n),
+    ridge: foldedRidge(best!, size),
   }
 }
 
 /** Squaring detector: the square of a two-phase signal has a line at twice its carrier. Returns the score. */
 export function squaring(x: Cx): number {
   const n = x.re.length
-  const y = cx(2 * n)
+  const y = cx(transformSize(n))
   for (let i = 0; i < n; i++) {
     y.re[i] = x.re[i] * x.re[i] - x.im[i] * x.im[i]
     y.im[i] = 2 * x.re[i] * x.im[i]

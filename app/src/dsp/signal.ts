@@ -15,7 +15,7 @@ function pulse(f: number): number {
 }
 
 /** Scale to an average power of 1. */
-function normalise(x: Cx): void {
+export function normalise(x: Cx): void {
   const n = x.re.length
   let power = 0
   for (let i = 0; i < n; i++) power += x.re[i] ** 2 + x.im[i] ** 2

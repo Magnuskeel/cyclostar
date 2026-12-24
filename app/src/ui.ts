@@ -1,5 +1,4 @@
 import { randomSeed } from './page'
-import { AVERAGE_GAIN } from './scene/terrain'
 import type { Action, State } from './state'
 import { rhythmVerdict, spectrumVerdict } from './verdict'
 
@@ -35,11 +34,13 @@ const TEMPLATE = `
     </details>
 `
 
+export const AVERAGE_GAIN = 10
+
 export function captionFor(s: State, transitioning: boolean): string {
   if (s.error) return ''
   if (transitioning) return 'Transition: animation only'
   if (s.busy) return 'Working...'
-  if (s.view === 'reveal') return 'Rhythm frequency in cycles per sample, mirror images combined'
+  if (s.view === 'reveal') return 'Rhythm frequency in cycles per sample, mirror images combined. Tall spikes are cut off'
   return `Frequency in cycles per sample. Orange line: average of all rows, differences enlarged ${AVERAGE_GAIN}x`
 }
 

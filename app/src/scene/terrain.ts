@@ -1,8 +1,6 @@
 import * as THREE from 'three'
-import { RIDGE_COLUMNS, RIDGE_HIGH, RIDGE_LOW, strengthNeeded } from '../dsp/detect'
-import { BINS } from '../dsp/spectrum'
-import type { RunResult } from '../run'
-import { ROW_DATA, ROW_PLACE, ridgeHeight, terrainHeight } from './heights'
+import { RIDGE_COLUMNS, RIDGE_HIGH, RIDGE_LOW, strengthNeeded, type Rhythm } from '../dsp/detect'
+import { POWER_CAP, ROW_DATA, ROW_PLACE, ridgeHeight, terrainHeight } from './heights'
 import { label, line, newScene, setLine, WIDTH, type View } from './stage'
 
 const DEPTH = 18
@@ -10,14 +8,13 @@ const FRONT = 5
 const VISIBLE_ROWS = 128
 const ROWS_PER_SECOND = 9
 const TRANSITION_SECONDS = 2.5
-/** The average is drawn with its departures from the mean enlarged this many times. */
-export const AVERAGE_GAIN = 10
 const AVERAGE_Z = FRONT + 1.2
 
 const vertexShader = /* glsl */ `
   uniform sampler2D uTerrain;
   uniform sampler2D uRidge;
   uniform float uRows;
+  uniform float uBins;
   uniform float uScroll;
   uniform float uMix;
   uniform float uPowerScale;
@@ -28,15 +25,15 @@ const vertexShader = /* glsl */ `
   varying float vFar;
 
   float power(int row) {
-    float bin = clamp(aColumn * ${BINS}.0 - 0.5, 0.0, ${BINS - 1}.0);
+    float bin = clamp(aColumn * uBins - 0.5, 0.0, uBins - 1.0);
     int left = int(floor(bin));
-    int right = min(left + 1, ${BINS - 1});
+    int right = min(left + 1, int(uBins) - 1);
     return mix(texelFetch(uTerrain, ivec2(left, row), 0).r, texelFetch(uTerrain, ivec2(right, row), 0).r, fract(bin));
   }
 
   void main() {
     int row = int(mod(${ROW_DATA}, uRows));
-    float p = power(row);
+    float p = min(power(row), ${POWER_CAP.toFixed(1)});
     float ridge = texelFetch(uRidge, ivec2(int(aColumn * ${RIDGE_COLUMNS - 1}.0 + 0.5), 0), 0).r;
     float back = (${ROW_PLACE}) / ${VISIBLE_ROWS}.0;
     vec3 at = vec3(
@@ -107,6 +104,22 @@ function ridgeX(f: number): number {
   return ((f - RIDGE_LOW) / (RIDGE_HIGH - RIDGE_LOW) - 0.5) * WIDTH
 }
 
+/** What the scene draws. Rows of `average.length` powers relative to the mean, and the detector's result. */
+export interface Terrain {
+  n: number
+  terrain: Float32Array
+  average: Float32Array
+  rhythm: Rhythm
+}
+
+export interface TerrainOptions {
+  /** The average is drawn with its departures from the mean enlarged this many times. */
+  averageGain: number
+  /** Axis numbers and where they go, in cycles per sample. */
+  spectrumTicks: [string, number][]
+  rhythmTicks: [string, number][]
+}
+
 export class TerrainScene implements View {
   readonly scene = newScene()
   glow = 0
@@ -121,16 +134,20 @@ export class TerrainScene implements View {
   private mix = 0
   private onDone: (() => void) | null = null
 
-  constructor(private readonly reducedMotion: boolean) {
+  constructor(
+    private readonly reducedMotion: boolean,
+    private readonly options: TerrainOptions,
+  ) {
     this.material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
       transparent: true,
       side: THREE.DoubleSide,
       uniforms: {
-        uTerrain: { value: dataTexture(new Float32Array(BINS).fill(1), BINS) },
+        uTerrain: { value: dataTexture(new Float32Array(1).fill(1), 1) },
         uRidge: { value: dataTexture(new Float32Array(RIDGE_COLUMNS), RIDGE_COLUMNS) },
         uRows: { value: 1 },
+        uBins: { value: 1 },
         uScroll: { value: VISIBLE_ROWS },
         uMix: { value: 0 },
         uPowerScale: { value: terrainHeight(1) },
@@ -141,29 +158,31 @@ export class TerrainScene implements View {
 
     this.staticOnly.add(this.average)
     // One unit nearer than the line, so the tilted camera sees both at the same scale.
-    for (const f of [-0.5, -0.25, 0, 0.25, 0.5]) {
-      this.staticOnly.add(label(String(f), f * WIDTH, -2.5, AVERAGE_Z + 1))
+    for (const [text, f] of options.spectrumTicks) {
+      this.staticOnly.add(label(text, f * WIDTH, -2.5, AVERAGE_Z + 1))
     }
     this.thresholdLabel.center.set(0, 0)
     this.revealOnly.add(this.ridge, this.threshold, this.thresholdLabel)
-    for (const f of [0.1, 0.2, 0.3, 0.4, 0.5]) this.revealOnly.add(label(f.toFixed(1), ridgeX(f), -0.7, 0))
+    for (const [text, f] of options.rhythmTicks) this.revealOnly.add(label(text, ridgeX(f), -0.7, 0))
     this.scene.add(grid, this.staticOnly, this.revealOnly)
 
     this.applyMix()
   }
 
-  show(r: RunResult): void {
+  show(r: Terrain): void {
+    const bins = r.average.length
     const u = this.material.uniforms
     u.uTerrain.value.dispose()
     u.uRidge.value.dispose()
-    u.uTerrain.value = dataTexture(r.terrain, BINS)
+    u.uTerrain.value = dataTexture(r.terrain, bins)
     u.uRidge.value = dataTexture(r.rhythm.ridge.map(ridgeHeight), RIDGE_COLUMNS)
-    u.uRows.value = r.terrain.length / BINS
+    u.uRows.value = r.terrain.length / bins
+    u.uBins.value = bins
 
     const average: number[] = []
     r.average.forEach((p, i) => {
-      const y = AVERAGE_GAIN * (terrainHeight(p) - terrainHeight(1))
-      average.push(((i + 0.5) / BINS - 0.5) * WIDTH, y, AVERAGE_Z)
+      const y = this.options.averageGain * (terrainHeight(p) - terrainHeight(1))
+      average.push(((i + 0.5) / bins - 0.5) * WIDTH, y, AVERAGE_Z)
     })
     setLine(this.average, average)
 

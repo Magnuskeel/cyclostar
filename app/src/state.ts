@@ -1,24 +1,25 @@
 import type { RunResult, Settings } from './run'
 
-export interface State {
-  settings: Settings
-  result: RunResult | null
+/** S: what the user can change. R: what a run gives back. */
+export interface State<S = Settings, R = RunResult> {
+  settings: S
+  result: R | null
   busy: boolean
   error: string | null
   view: 'static' | 'reveal'
 }
 
-export type Action =
-  | { type: 'change'; settings: Partial<Omit<Settings, 'seed'>> }
+export type Action<S = Settings, R = RunResult> =
+  | { type: 'change'; settings: Partial<Omit<S, 'seed'>> }
   | { type: 'newRun'; seed: number }
-  | { type: 'result'; result: RunResult }
+  | { type: 'result'; result: R }
   | { type: 'error'; message: string }
   | { type: 'reveal' }
   | { type: 'back' }
 
-export function initialState(seed: number): State {
+export function startWith<S, R>(settings: S): State<S, R> {
   return {
-    settings: { seed, signal: true, snrDb: -13, receiver: 'uneven' },
+    settings,
     result: null,
     busy: true,
     error: null,
@@ -26,7 +27,11 @@ export function initialState(seed: number): State {
   }
 }
 
-export function reduce(s: State, a: Action): State {
+export function initialState(seed: number): State {
+  return startWith({ seed, signal: true, snrDb: -13, receiver: 'uneven' })
+}
+
+export function reduce<S extends { seed: number }, R>(s: State<S, R>, a: Action<S, R>): State<S, R> {
   switch (a.type) {
     case 'change':
       return { ...s, settings: { ...s.settings, ...a.settings }, busy: true, error: null, view: 'static' }
