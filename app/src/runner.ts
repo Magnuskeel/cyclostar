@@ -24,8 +24,12 @@ export class Runner {
 
   private start(settings: Settings): void {
     this.running = true
-    this.worker ??= this.connect()
-    this.worker.postMessage({ id: ++this.lastId, settings })
+    try {
+      this.worker ??= this.connect()
+      this.worker.postMessage({ id: ++this.lastId, settings })
+    } catch {
+      this.finish(() => this.onError(FAILED))
+    }
   }
 
   private connect(): Worker {

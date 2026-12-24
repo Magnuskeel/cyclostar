@@ -82,3 +82,20 @@ test('an error reported by the worker is shown', () => {
   workers[0].fail(0)
   expect(onError).toHaveBeenCalledTimes(1)
 })
+
+test('a worker that cannot start is reported, and the next request tries again', () => {
+  const onError = vi.fn<(m: string) => void>()
+  let attempts = 0
+  const runner = new Runner(
+    () => {
+      attempts++
+      throw new Error('blocked')
+    },
+    vi.fn(),
+    onError,
+  )
+  runner.request(settings(1))
+  runner.request(settings(2))
+  expect(onError).toHaveBeenCalledTimes(2)
+  expect(attempts).toBe(2)
+})

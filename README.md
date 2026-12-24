@@ -14,7 +14,7 @@ itself. A rhythm can't.
 
 ## Run it
 
-Needs Node.js 22 or later.
+Needs Node.js 22.12 or later.
 
 ```
 cd app

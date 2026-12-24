@@ -16,8 +16,8 @@ const TEMPLATE = `
     <p class="error" data-id="error" role="alert" hidden></p>
     <div class="controls">
       <label class="check"><input type="checkbox" data-id="signal"> Signal</label>
-      <label class="slider">Strength <output data-id="strength"></output>
-        <input type="range" data-id="snr" min="-20" max="-8" step="0.5"></label>
+      <div class="slider"><label for="snr">Strength</label> <output for="snr" data-id="strength"></output>
+        <input type="range" id="snr" data-id="snr" min="-20" max="-8" step="0.5"></div>
       <label>Receiver
         <select data-id="receiver">
           <option value="uneven">Uneven</option>
@@ -41,9 +41,9 @@ const TEMPLATE = `
   </section>
 `
 
-function captionFor(s: State, transitioning: boolean): string {
-  if (s.busy) return 'Working...'
+export function captionFor(s: State, transitioning: boolean): string {
   if (transitioning) return 'Transition: animation only'
+  if (s.busy) return 'Working...'
   if (s.view === 'reveal') return 'Rhythm frequency in cycles per sample, mirror images combined'
   return `Frequency in cycles per sample. Orange line: average of all rows, differences enlarged ${AVERAGE_GAIN}x`
 }
@@ -85,6 +85,7 @@ export function mountUi(
     snr.disabled = !s.settings.signal
     receiver.value = s.settings.receiver
     get('strength').textContent = `${s.settings.snrDb} dB`
+    snr.setAttribute('aria-valuetext', `${s.settings.snrDb} dB`)
     get('seed').textContent = `Seed ${s.settings.seed}.`
     get('caption').textContent = s.error ? '' : captionFor(s, transitioning)
     get('spectrum').textContent = ready ? spectrumVerdict(s.result!) : '...'
