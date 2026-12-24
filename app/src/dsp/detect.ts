@@ -27,12 +27,22 @@ interface Line {
   first: number
 }
 
+/** How many bins of an n-point transform are searched: whole blocks between the two edges. */
+function searched(n: number): number {
+  return Math.floor((n - 2 * Math.trunc(RIDGE_LOW * n)) / BLOCK) * BLOCK
+}
+
+/** Line strength at which a search over this many samples counts as a detection. */
+export function strengthNeeded(samples: number): number {
+  return Math.log(searched(2 * samples)) + (DETECTED + Math.log10(3)) * Math.LN10
+}
+
 /** Same steps as line_stat() in hidden_rhythm.py, which is the reference. */
 function strongestLine(y: Cx): Line {
   const n = y.re.length
   fft(y)
   const first = Math.trunc(RIDGE_LOW * n)
-  const count = Math.floor((n - 2 * first) / BLOCK) * BLOCK
+  const count = searched(n)
   const strength = new Float64Array(count)
   const block = new Float64Array(BLOCK)
   let best = 0
