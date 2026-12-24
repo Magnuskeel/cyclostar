@@ -3,14 +3,14 @@
 Read this first. It carries over what was learned before the move to Claude Code.
 
 ## Working rules
-- Give a proposal first. Do not build until the owner approves it. Stage 1 was approved on 2026-12-24: see `docs/superpowers/specs/2026-12-24-cyclostar-stage-1-design.md` and the plan in `docs/superpowers/plans/`. Stages 2 and 3 are not approved.
+- Give a proposal first. Do not build until the owner approves it. Stage 1 was approved on 2026-12-24: see `docs/superpowers/specs/2026-12-24-cyclostar-stage-1-design.md` and the plan in `docs/superpowers/plans/`. Stages 2 and 3 were requested the same day; each has a design doc in the same folder.
 - Be direct, say what is wrong early, and check whether something already exists before building it.
 
 ## Goal
 A visually heavy, sci-fi looking app that shows how a digital radio signal hidden in noise can be found.
 Digital transmissions have a hidden rhythm (the symbol rate) even when their spectrum looks like plain noise.
 
-## App (Stage 1 approved, Stages 2 and 3 awaiting approval)
+## App (all three stages approved)
 - Runs in the browser with no server: TypeScript, Vite, Three.js, signal processing in a Web Worker. Can be hosted on GitHub Pages.
 - Scene 1, The Static: a flowing 3D terrain made from the live spectrum. The receiver makes bumps of its own, so you can't tell which bump is a signal.
 - Scene 2, The Reveal: the same samples go through the detector, the terrain collapses, and one spike rises at the symbol rate.

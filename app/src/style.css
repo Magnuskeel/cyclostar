@@ -49,11 +49,27 @@ header,
 }
 
 header {
+  z-index: 1;
   align-self: start;
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 1rem 1.25rem 0;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.25rem 0;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+nav button[aria-current] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 h1 {
@@ -90,6 +106,38 @@ h1 {
   padding: 1rem 1.25rem;
   background: rgb(4 11 22 / 88%);
   border-top: 1px solid var(--line);
+}
+
+.verdict {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+table {
+  margin: 0 0 0.9rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.15rem 1.5rem 0.15rem 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.rhythm th {
+  color: var(--cyan);
+}
+
+.squaring th {
+  color: #c58bff;
 }
 
 dl {
@@ -191,6 +239,15 @@ a {
 }
 
 @media (max-width: 640px) {
+  nav {
+    flex-basis: 100%;
+  }
+
+  th,
+  td {
+    padding-right: 0.75rem;
+  }
+
   dl {
     grid-template-columns: 1fr;
     gap: 0;

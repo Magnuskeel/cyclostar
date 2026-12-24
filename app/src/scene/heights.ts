@@ -17,3 +17,10 @@ export function terrainHeight(power: number): number {
 export function ridgeHeight(z: number): number {
   return 0.1 * Math.min(z, RIDGE_CAP)
 }
+
+const SCORE_CAP = 12
+
+/** Scene height of a detector's score. A detection starts at 2; the drawing stops at 12. */
+export function scoreHeight(score: number): number {
+  return 0.35 * Math.max(0, Math.min(score, SCORE_CAP))
+}

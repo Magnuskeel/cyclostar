@@ -29,7 +29,7 @@ function setup() {
   const workers: FakeWorker[] = []
   const onResult = vi.fn<(r: RunResult) => void>()
   const onError = vi.fn<(m: string) => void>()
-  const runner = new Runner(
+  const runner = new Runner<Settings, RunResult>(
     () => {
       const w = new FakeWorker()
       workers.push(w)
@@ -86,7 +86,7 @@ test('an error reported by the worker is shown', () => {
 test('a worker that cannot start is reported, and the next request tries again', () => {
   const onError = vi.fn<(m: string) => void>()
   let attempts = 0
-  const runner = new Runner(
+  const runner = new Runner<Settings, RunResult>(
     () => {
       attempts++
       throw new Error('blocked')
@@ -98,4 +98,33 @@ test('a worker that cannot start is reported, and the next request tries again',
   runner.request(settings(2))
   expect(onError).toHaveBeenCalledTimes(2)
   expect(attempts).toBe(2)
+})
+
+test('progress is passed on, but not for a request that has been replaced', () => {
+  const worker = new FakeWorker()
+  const onProgress = vi.fn()
+  const runner = new Runner<Settings, RunResult, number>(() => worker as unknown as Worker, vi.fn(), vi.fn(), { onProgress })
+  runner.request(settings(1))
+  const progress = (p: number) => worker.onmessage?.({ data: { id: worker.sent[0].id, progress: p } } as MessageEvent)
+  progress(1)
+  runner.request(settings(2))
+  progress(2)
+  expect(onProgress.mock.calls).toEqual([[1]])
+})
+
+test('with restart, a new request stops the running one', () => {
+  const workers: FakeWorker[] = []
+  const onResult = vi.fn()
+  const make = () => {
+    workers.push(new FakeWorker())
+    return workers.at(-1) as unknown as Worker
+  }
+  const runner = new Runner<Settings, RunResult>(make, onResult, vi.fn(), { restart: true })
+  runner.request(settings(1))
+  runner.request(settings(2))
+  expect(workers[0].terminated).toBe(true)
+  workers[0].finish(0)
+  expect(onResult).not.toHaveBeenCalled()
+  workers[1].finish(0)
+  expect(onResult).toHaveBeenCalledTimes(1)
 })

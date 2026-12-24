@@ -9,6 +9,8 @@ itself. A rhythm can't.
    which bump is the signal.
 2. **The Reveal:** the same samples go through a rhythm detector, and one spike rises at the symbol rate.
 3. **The honest part:** switch to a flat receiver, and the plain averaged spectrum shows the signal without any of this.
+4. **The Race:** three detectors get the same samples while you change the signal's type, strength and length. Which one
+   wins depends mostly on how well the receiver's level is known.
 
 **All data is simulated in your browser.** Nothing here is a telescope recording.
 
@@ -25,7 +27,7 @@ npm run dev
 | Command | What it does |
 |---|---|
 | `npm test` | Quick tests |
-| `npm run test:slow` | Full-size runs and the false-alarm rate (about 30 seconds) |
+| `npm run test:slow` | Full-size runs and the false-alarm rate (about 40 seconds) |
 | `npm run build` | Type check and build into `app/dist` |
 
 `hidden_rhythm.py` is the Python reference. The app's detector must match `fine_rhythm()` in `make_fixtures.py`. To
