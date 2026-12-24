@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { RacePoint, RaceResult } from '../src/race'
-import { initialRace, raceVerdict, reduceRace, type RaceState } from '../src/race-state'
+import { initialRace, laneText, raceVerdict, reduceRace, type RaceState } from '../src/race-state'
 
 const point = (samples: number, plain: number, rhythm: number, squaring: number): RacePoint => ({
   samples, plain, rhythm, squaring,
@@ -22,6 +22,16 @@ test('results are counted, and a settings change starts the count again', () => 
   s = reduceRace(s, { type: 'change', settings: { snrDb: -15 } })
   expect(s).toMatchObject({ tally: { runs: 0, plain: 0, rhythm: 0, squaring: 0 }, points: [], busy: true, queued: 0 })
   expect(s.settings.seed).toBe(6)
+})
+
+test('a detector is only called "Not found" when the race is over', () => {
+  const racing = reduceRace(start, { type: 'point', point: point(16384, 0, 0, 3) })
+  expect(laneText(racing, 'plain')).toBe('...')
+  expect(laneText(racing, 'squaring')).toBe('From 16,384 samples')
+  expect(laneText(done(start, racing.points), 'plain')).toBe('Not found')
+  const failed = reduceRace(racing, { type: 'error', message: 'm' })
+  expect(laneText(failed, 'plain')).toBe('-')
+  expect(laneText(failed, 'squaring')).toBe('-')
 })
 
 test('an error stops queued races', () => {

@@ -6,7 +6,7 @@ export interface RunnerOptions<P> {
   restart?: boolean
 }
 
-const FAILED = 'This run failed. Try New run.'
+const FAILED = 'This run failed. Try again.'
 
 /** Runs one request at a time in a worker. While one runs, only the newest later request waits. */
 export class Runner<S, R, P = never> {

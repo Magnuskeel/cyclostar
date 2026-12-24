@@ -59,7 +59,7 @@ test('recovers after a worker crash', () => {
   const { runner, workers, onResult, onError } = setup()
   runner.request(settings(1))
   workers[0].onerror?.({ preventDefault() {} } as ErrorEvent)
-  expect(onError).toHaveBeenCalledExactlyOnceWith('This run failed. Try New run.')
+  expect(onError).toHaveBeenCalledExactlyOnceWith('This run failed. Try again.')
   expect(workers[0].terminated).toBe(true)
   runner.request(settings(2))
   workers[1].finish(0)

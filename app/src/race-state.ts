@@ -56,6 +56,14 @@ export function count(n: number): string {
   return n.toLocaleString('en-US')
 }
 
+/** What the table says about one detector in this race. */
+export function laneText(s: RaceState, lane: Lane): string {
+  if (s.error) return '-'
+  const from = foundFrom(s.points, lane)
+  if (from !== null) return `From ${count(from)} samples`
+  return s.busy ? '...' : 'Not found'
+}
+
 function join(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }

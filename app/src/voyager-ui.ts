@@ -71,7 +71,9 @@ export function mountVoyagerUi(
     noise.value = String(s.settings.noise)
     noise.setAttribute('aria-valuetext', amount)
     get('amount').textContent = amount
-    get<HTMLButtonElement>('new').disabled = s.settings.noise === 0
+    const again = get<HTMLButtonElement>('new')
+    again.disabled = s.settings.noise === 0 && !s.error
+    again.textContent = s.error ? 'Try again' : 'New noise'
     get('rhythm').textContent = show(voyagerVerdict)
     get('squaring').textContent = show((r) => (r.squaring > DETECTED ? 'Signal found.' : 'Nothing found.'))
     get('error').hidden = !s.error

@@ -15,6 +15,9 @@ import { mountVoyagerUi, VOYAGER_GAIN, voyagerBadge, voyagerCaption } from './vo
 
 const NO_WEBGL = "This page needs WebGL, which your browser has turned off or doesn't support."
 
+/** How long a finished race stays on screen before the next queued one, in milliseconds. */
+const RACE_PAUSE = 1000
+
 /** What the page needs from each tab. */
 interface TabView {
   view: View
@@ -119,6 +122,7 @@ function raceTab(panel: HTMLElement, changed: () => void): TabView {
   const scene = new RaceScene()
   let state = initialRace(randomSeed())
   let started = false
+  let next: ReturnType<typeof setTimeout> | undefined
   const render = mountRaceUi(panel, dispatch)
   const runner = new Runner<RaceSettings, RaceResult, RacePoint>(
     () => new Worker(new URL('./race-worker.ts', import.meta.url), { type: 'module' }),
@@ -128,6 +132,7 @@ function raceTab(panel: HTMLElement, changed: () => void): TabView {
   )
 
   function dispatch(action: RaceAction): void {
+    clearTimeout(next)
     const before = state
     state = reduceRace(state, action)
     if (state.settings !== before.settings) runner.request(state.settings)
@@ -135,7 +140,8 @@ function raceTab(panel: HTMLElement, changed: () => void): TabView {
     if (state.points !== before.points) scene.show(state.points, state.settings.size)
     changed()
     if (action.type === 'result' && state.queued > 0) {
-      dispatch({ type: 'run', seed: randomSeed(), queued: state.queued - 1 })
+      const queued = state.queued - 1
+      next = setTimeout(() => dispatch({ type: 'run', seed: randomSeed(), queued }), RACE_PAUSE)
     }
   }
 

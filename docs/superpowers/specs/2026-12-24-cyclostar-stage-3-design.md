@@ -31,8 +31,8 @@ clear licence, so it isn't in the repo.
 |---|---|
 | Voyager's two signal bands, 11 s, no drift correction | Found in both at 320.000 per second (scores 56 and 54; 2 is a detection) |
 | Four empty patches near Voyager | Nothing found |
-| False alarms in 6,436 bands of real noise, 2^14 samples | Rhythm 1.0%, squaring 1.1% (designed for 1%) |
-| How well neighbouring bands predict a band's level, 2^18 samples | Within 0.06% beyond the noise itself |
+| False alarms in 6,436 bands of real noise, 2^14 samples (channels 6 and 7 together) | Rhythm 1.0%, squaring 1.1% (designed for 1%) |
+| How well neighbouring bands predict a band's level, 2^18 samples (same channels) | Within 0.06% beyond the noise itself |
 
 ## What this says about the open question
 

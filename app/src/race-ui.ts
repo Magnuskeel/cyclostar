@@ -1,6 +1,6 @@
 import { randomSeed } from './page'
-import { foundFrom, LANES, type RaceSettings } from './race'
-import { count, LANE_NAMES, raceVerdict, type RaceAction, type RaceState } from './race-state'
+import { LANES, type RaceSettings } from './race'
+import { LANE_NAMES, laneText, raceVerdict, type RaceAction, type RaceState } from './race-state'
 
 const TEMPLATE = `
   <p class="verdict" data-id="verdict" aria-live="polite"></p>
@@ -46,7 +46,8 @@ const TEMPLATE = `
       race can still be luck: run ten to compare them.</p>
     <p><strong>Plain power</strong> measures total power. It already knows which channel to look in, which is an
       advantage. It can't see anything smaller than the uncertainty in the receiver's level.
-      In the real recording behind the Voyager 1 tab, neighbouring frequencies predicted that level to about 0.1%.</p>
+      In raw data from the telescope that recorded Voyager 1, neighbouring frequencies predicted that level to better
+      than 0.1%.</p>
     <p><strong>Rhythm</strong> looks for the symbol rate and works on every type here.</p>
     <p><strong>Squaring</strong> looks for a line in the squared signal. It works on BPSK and MSK, not on QPSK or
       16-QAM.</p>
@@ -81,11 +82,14 @@ export function mountRaceUi(root: HTMLElement, dispatch: (a: RaceAction) => void
   get('one').addEventListener('click', () => dispatch({ type: 'run', seed: randomSeed(), queued: 0 }))
   get('ten').addEventListener('click', () => dispatch({ type: 'run', seed: randomSeed(), queued: 9 }))
 
-  let shown: RaceSettings | null = null
+  let shown = ''
   return (s) => {
-    // Redraw the controls only when settings change, so progress never moves a slider being dragged.
-    if (s.settings !== shown) {
-      shown = s.settings
+    // Redraw the controls only when one of them changes, so a new race never moves a slider being dragged.
+    const { seed, ...controls } = s.settings
+    get('seed').textContent = `Seed ${seed}.`
+    const key = JSON.stringify(controls)
+    if (key !== shown) {
+      shown = key
       signal.checked = s.settings.signal
       snr.value = String(s.settings.snrDb)
       snr.disabled = type.disabled = !s.settings.signal
@@ -93,15 +97,13 @@ export function mountRaceUi(root: HTMLElement, dispatch: (a: RaceAction) => void
       size.value = String(s.settings.size)
       steadiness.value = String(s.settings.steadiness)
       showStrength(snr.value)
-      get('seed').textContent = `Seed ${s.settings.seed}.`
     }
     get('verdict').textContent = s.error
       ? ''
       : raceVerdict(s) + (s.queued ? ` ${s.queued} more to run.` : '')
     get('tally').textContent = `Found in ${s.tally.runs} ${s.tally.runs === 1 ? 'race' : 'races'}`
     for (const lane of LANES) {
-      const from = foundFrom(s.points, lane)
-      get(lane).textContent = s.points.length === 0 ? '...' : from === null ? 'Not found' : `From ${count(from)} samples`
+      get(lane).textContent = laneText(s, lane)
       get(`${lane}-tally`).textContent = s.tally.runs ? String(s.tally[lane]) : '-'
     }
     get('error').hidden = !s.error
