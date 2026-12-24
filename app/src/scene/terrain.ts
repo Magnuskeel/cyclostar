@@ -9,7 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { RIDGE_COLUMNS, RIDGE_HIGH, RIDGE_LOW, strengthNeeded } from '../dsp/detect'
 import { BINS } from '../dsp/spectrum'
 import type { RunResult } from '../run'
-import { ridgeHeight, terrainHeight } from './heights'
+import { ROW_DATA, ROW_PLACE, ridgeHeight, terrainHeight } from './heights'
 
 const WIDTH = 20
 const DEPTH = 18
@@ -43,11 +43,10 @@ const vertexShader = /* glsl */ `
   }
 
   void main() {
-    float whole = floor(uScroll);
-    int row = int(mod(whole - aRow, uRows));
+    int row = int(mod(${ROW_DATA}, uRows));
     float p = power(row);
     float ridge = texelFetch(uRidge, ivec2(int(aColumn * ${RIDGE_COLUMNS - 1}.0 + 0.5), 0), 0).r;
-    float back = (aRow + 1.0 - fract(uScroll)) / ${VISIBLE_ROWS}.0;
+    float back = (${ROW_PLACE}) / ${VISIBLE_ROWS}.0;
     vec3 at = vec3(
       (aColumn - 0.5) * ${WIDTH}.0,
       mix((p - 1.0) * uPowerScale, ridge, uMix),

@@ -64,6 +64,11 @@ h1 {
 }
 
 .badge {
+  position: fixed;
+  z-index: 1;
+  top: 1rem;
+  right: 1.25rem;
+  background: #02050d;
   padding: 0.2rem 0.6rem;
   border: 1px solid var(--amber);
   border-radius: 4px;
@@ -109,7 +114,8 @@ dd {
   gap: 0.75rem 1.5rem;
 }
 
-.controls label {
+.controls label,
+.slider {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -199,7 +205,8 @@ a {
     align-items: stretch;
   }
 
-  .controls label {
+  .controls label,
+  .slider {
     justify-content: space-between;
   }
 
