@@ -26,7 +26,7 @@ export interface RunResult {
 export const SAMPLES = 2 ** 20
 
 /** Separate random streams, so changing one setting leaves the others' numbers alone. */
-function stream(seed: number, tag: number): Rng {
+export function stream(seed: number, tag: number): Rng {
   return new Rng(Math.imul(seed + 1, 0x9e3779b1) ^ Math.imul(tag, 0x85ebca6b))
 }
 

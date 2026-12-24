@@ -28,8 +28,8 @@ interface Line {
 }
 
 /** How many bins of an n-point transform are searched: whole blocks between the two edges. */
-function searched(n: number): number {
-  return Math.floor((n - 2 * Math.trunc(RIDGE_LOW * n)) / BLOCK) * BLOCK
+function searched(n: number, low = RIDGE_LOW): number {
+  return Math.floor((n - 2 * Math.trunc(low * n)) / BLOCK) * BLOCK
 }
 
 /** Line strength at which a search over this many samples counts as a detection. */
@@ -38,11 +38,11 @@ export function strengthNeeded(samples: number): number {
 }
 
 /** Same steps as line_stat() in hidden_rhythm.py, which is the reference. */
-function strongestLine(y: Cx): Line {
+function strongestLine(y: Cx, low = RIDGE_LOW): Line {
   const n = y.re.length
   fft(y)
-  const first = Math.trunc(RIDGE_LOW * n)
-  const count = searched(n)
+  const first = Math.trunc(low * n)
+  const count = searched(n, low)
   const strength = new Float64Array(count)
   const block = new Float64Array(BLOCK)
   let best = 0
@@ -101,4 +101,39 @@ export function rhythm(x: Cx): Rhythm {
     lag: bestLag,
     ridge: foldedRidge(best!, 2 * n),
   }
+}
+
+/** Squaring detector: the square of a two-phase signal has a line at twice its carrier. Returns the score. */
+export function squaring(x: Cx): number {
+  const n = x.re.length
+  const y = cx(2 * n)
+  for (let i = 0; i < n; i++) {
+    y.re[i] = x.re[i] * x.re[i] - x.im[i] * x.im[i]
+    y.im[i] = 2 * x.re[i] * x.im[i]
+  }
+  return strongestLine(y, 0).score
+}
+
+/** -log10 of the chance that a standard normal value exceeds z. Works far beyond where the chance underflows. */
+export function tailScore(z: number): number {
+  const a = Math.abs(z) / Math.SQRT2
+  // erfc by the Chebyshev fit in Numerical Recipes, kept as a logarithm; relative error below 1.2e-7.
+  const t = 1 / (1 + a / 2)
+  const fit = [
+    -1.26551223, 1.00002368, 0.37409196, 0.09678418, -0.18628806, 0.27886807, -1.13520398, 1.48851587, -0.82215223,
+    0.17087277,
+  ].reduceRight((sum, c) => sum * t + c, 0)
+  const logTail = Math.log(t / 2) - a * a + fit
+  return -(z >= 0 ? logTail : Math.log1p(-Math.exp(logTail))) / Math.LN10
+}
+
+/**
+ * Total power against the known noise level of 1. steadiness is how far off that level may be,
+ * as a fraction: a detector can't call anything smaller than that a signal.
+ */
+export function plainPower(x: Cx, steadiness: number): number {
+  const n = x.re.length
+  let power = 0
+  for (let i = 0; i < n; i++) power += x.re[i] ** 2 + x.im[i] ** 2
+  return tailScore((power / n - 1) / Math.hypot(1 / Math.sqrt(n), steadiness))
 }
